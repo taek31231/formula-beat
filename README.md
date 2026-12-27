@@ -1,7 +1,8 @@
 # 수식 비트 머신
 
-수식을 고치면 그래프와 소리가 함께 바뀌는 드럼 머신입니다.
+그래프의 높이가 음높이가 되는 비트 머신입니다. 진동수는 220 × 2^y Hz입니다.
 
-https://taek31231.github.io/formula-beat/
+- https://taek31231.github.io/formula-beat/ : 그래프 높이 = 음높이
+- https://taek31231.github.io/formula-beat/wave.html : 파형을 직접 그리는 이전 버전
 
-`index.html` 파일 하나로 동작하며 설치가 필요 없습니다.
+아이디어: 세타, https://www.youtube.com/shorts/74X2Ah9PGsU
