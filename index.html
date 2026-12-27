@@ -22,14 +22,14 @@ button,select{cursor:pointer;white-space:nowrap}button:hover{background:var(--so
 input[type=range]{height:44px;margin:0;accent-color:var(--tc,#fff)}#bpm{width:110px}
 label{display:flex;align-items:center;gap:8px}output{font-variant-numeric:tabular-nums}
 .cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:24px;align-items:start}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px;margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;margin-bottom:6px}
 .lane{position:relative;display:block;width:100%;height:78px;padding:0;overflow:hidden;background:var(--soft);border:1px solid var(--line);text-align:left}
 .lane:hover{background:#22202d}.lane[aria-pressed=true]{border:2px solid var(--tc)}
 .lane canvas{position:absolute;inset:0;width:100%;height:100%}
 .lane span{position:absolute;left:10px;top:4px;font-size:14px;line-height:1.5;background:#1b1a24d9;border-radius:4px;padding:0 5px;color:var(--tc);font-weight:700;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
 .lane i{font:500 16px "STIX Two Text",Cambria,serif;color:var(--ink);margin-left:6px}
 .wait .lane,.mute .lane{opacity:.35}
-.sw{padding:0;font-size:14px}.mute .sw{background:var(--edge)}
+.sw,.solo{padding:0;font-size:14px}.solo{border-color:var(--tc);color:var(--tc);font-weight:700}.solo[aria-pressed=true]{background:var(--tc);color:var(--bg)}.mute .sw{background:var(--edge)}
 #ed{position:sticky;top:12px;display:grid;gap:12px;border-top:4px solid var(--tc);padding-top:14px}
 #ed p{margin:0}#ed label>span{flex:none;width:76px;color:var(--dim)}
 .in,#ed select{flex:1;width:100%}.in{background:var(--soft);font:500 19px "STIX Two Text",Cambria,serif}
@@ -39,7 +39,7 @@ label{display:flex;align-items:center;gap:8px}output{font-variant-numeric:tabula
 .act{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px}#msg{align-self:center;color:var(--dim)}
 .help{color:var(--dim);padding-block:10px 40px}.help p{max-width:70ch;margin:0 0 8px}.help a{color:var(--ink)}
 code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#ed{position:static}.lane{height:64px}}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#ed{position:static}.lane{height:64px}.row{grid-template-columns:minmax(0,1fr) 46px 46px;gap:5px}}
 </style>
 </head>
 <body>
@@ -68,6 +68,7 @@ code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
     </section>
   </div>
   <div class="help">
+    <p><b>듣기</b>를 누르면 그 층만 들립니다. 듣는 동안 수식을 고치면 바로 그 소리에 반영돼요. 다시 누르면 원래대로 돌아갑니다.</p>
     <p>함수는 짧게 두고, 층마다 그래프를 다르게 읽습니다. 같은 <code>sin x</code>도 읽는 법을 바꾸면 멜로디, 드럼, 바람 소리가 됩니다. 정해진 x 범위를 8박 동안 지나가며 반복해요.</p>
     <p>쓸 수 있는 것: <code>sin cos tan abs sqrt ln log2 exp floor mod(x,n) min max {x} π e ^</code>. <code>{x}</code>는 소수 부분입니다. 음은 언제나 어울리도록 가까운 가단조 5음계로 맞춥니다. 악기 음색 자체는 미리 만들어 둔 합성음이에요.</p>
     <p>멍때리다끝까지봄의 <a href="https://www.youtube.com/shorts/5k7PuA5Pk0g">함수 다섯 개로 비트 쌓기</a>에서 아이디어를 얻었습니다. 다른 방식: <a href="pitch.html">그래프 높이가 그대로 음높이인 버전</a>, <a href="wave.html">파형을 직접 그리는 버전</a></p>
@@ -258,6 +259,8 @@ function warm(done) { // 화면이 멈추지 않게 한 층씩 계산
 }
 
 /* ---------- 재생 ---------- */
+let solo = -1, soloOnly = false; // soloOnly: 멈춘 상태에서 듣기로 시작했는지
+const gainOf = i => solo >= 0 ? (i === solo ? S.l[i].vol : 0) : S.l[i].mute ? 0 : S.l[i].vol;
 let ctx, comp, live = [], mode = '', t0 = 0, p0 = 0, spb0 = 1;
 const pos = () => mode ? Math.max(p0, p0 + (ctx.currentTime - t0) / spb0) : 0;
 function audio() {
@@ -269,13 +272,20 @@ function schedule(p) {
   const s = 60 / S.bpm, at = ctx.currentTime + 0.05; silence(at); t0 = at; p0 = p; spb0 = s;
   S.l.forEach((l, i) => {
     const c = sound(l); if (!c.b) { c.b = ctx.createBuffer(1, c.w.length, SR); c.b.copyToChannel(c.w, 0); }
-    const n = ctx.createBufferSource(), g = ctx.createGain(), from = mode === 'stack' ? i * LOOP : 0; n.buffer = c.b; n.loop = true; g.gain.value = l.mute ? 0 : l.vol;
+    const n = ctx.createBufferSource(), g = ctx.createGain(), from = mode === 'stack' ? i * LOOP : 0; n.buffer = c.b; n.loop = true; g.gain.value = gainOf(i);
     n.connect(g).connect(comp); n.start(at + Math.max(0, from - p) * s, p > from ? (p % LOOP) * s : 0); live.push({s: n, g});
   });
 }
-const levels = () => live.forEach((n, i) => S.l[i] && n.g.gain.setTargetAtTime(S.l[i].mute ? 0 : S.l[i].vol, ctx.currentTime, 0.01));
-function play(m) { audio(); warm(() => { mode = m; schedule(0); show(); requestAnimationFrame(frame); }); }
-function stop() { waits = []; if (!mode) return; silence(ctx.currentTime); mode = ''; show(); }
+const levels = () => live.forEach((n, i) => S.l[i] && n.g.gain.setTargetAtTime(gainOf(i), ctx.currentTime, 0.01));
+function play(m, only = -1) { audio(); warm(() => { solo = only; soloOnly = only >= 0; mode = m; schedule(0); show(); requestAnimationFrame(frame); }); }
+function listen(i) { // 그 층만 듣기, 다시 누르면 원래대로
+  sel = i;
+  if (!mode) play('all', i);
+  else if (solo === i) { if (soloOnly) stop(); else { solo = -1; levels(); } }
+  else { solo = i; if (mode === 'stack') { const p = pos() % LOOP; mode = 'all'; schedule(p); } else levels(); }
+  show(true);
+}
+function stop() { waits = []; if (!mode) return; silence(ctx.currentTime); mode = ''; solo = -1; show(); }
 let later;
 function resound() { save(); clearTimeout(later); later = setTimeout(() => warm(() => { if (mode) schedule(pos()); }), 120); }
 
@@ -303,7 +313,7 @@ function paint() {
   const p = pos();
   S.l.forEach((l, i) => {
     const P = pics[i]; if (!P) return; const g = P.cv.getContext('2d'), on = mode === 'all' || mode === 'stack' && p >= i * LOOP;
-    P.cv.closest('.row').classList.toggle('wait', mode === 'stack' && !on);
+    P.cv.closest('.row').classList.toggle('wait', solo >= 0 ? i !== solo : mode === 'stack' && !on);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, P.cv.width, P.cv.height); g.drawImage(P.base, 0, 0);
     if (!on || still.matches) return g.drawImage(P.ink, 0, 0);
     const t = p % LOOP, cut = Math.max(1, Math.round(P.X(t) * P.r)); g.globalAlpha = 0.35; g.drawImage(P.ink, 0, 0); g.globalAlpha = 1; g.drawImage(P.ink, 0, 0, cut, P.cv.height, 0, 0, cut, P.cv.height);
@@ -320,10 +330,10 @@ function label(i) { const l = S.l[i], s = $('lanes').children[i].querySelector('
 function show(force) {
   sel = Math.min(sel, S.l.length - 1); const box = $('lanes');
   if (box.children.length !== S.l.length) {
-    box.innerHTML = S.l.map((_, i) => `<div class="row" style="--tc:${color(i)}"><button class="lane"><canvas></canvas><span></span></button><button class="sw">끄기</button></div>`).join(''); ro.disconnect(); ro.observe(box);
-    [...box.children].forEach((r, i) => { r.children[0].onclick = () => { sel = i; show(true); }; r.children[1].onclick = () => { remember(); S.l[i].mute = !S.l[i].mute; levels(); save(); show(); }; });
+    box.innerHTML = S.l.map((_, i) => `<div class="row" style="--tc:${color(i)}"><button class="lane"><canvas></canvas><span></span></button><button class="solo">듣기</button><button class="sw">끄기</button></div>`).join(''); ro.disconnect(); ro.observe(box);
+    [...box.children].forEach((r, i) => { r.children[0].onclick = () => { sel = i; show(true); }; r.children[1].onclick = () => listen(i); r.children[2].onclick = () => { remember(); S.l[i].mute = !S.l[i].mute; levels(); save(); show(); }; });
   }
-  S.l.forEach((l, i) => { const r = box.children[i]; label(i); r.classList.toggle('mute', l.mute); r.children[0].setAttribute('aria-pressed', i === sel); r.children[1].setAttribute('aria-pressed', l.mute); r.children[1].setAttribute('aria-label', nameOf(l) + ' 끄기'); });
+  S.l.forEach((l, i) => { const r = box.children[i]; label(i); r.classList.toggle('mute', l.mute && i !== solo); r.children[0].setAttribute('aria-pressed', i === sel); r.children[1].setAttribute('aria-pressed', i === solo); r.children[1].setAttribute('aria-label', nameOf(l) + '만 듣기'); r.children[2].setAttribute('aria-pressed', l.mute); r.children[2].setAttribute('aria-label', nameOf(l) + ' 끄기'); });
   const l = S.l[sel]; $('ed').style.setProperty('--tc', color(sel)); $('et').textContent = `${sel + 1}층 ${nameOf(l)}`; $('eh').textContent = RULES[l.rule][1];
   if (force) { for (const k of ['f', 'x0', 'x1']) { $(k).value = l[k]; $(k).removeAttribute('aria-invalid'); } $('err').textContent = ''; }
   $('rule').value = l.rule; $('inst').value = l.inst; $('step').value = l.step; $('vol').value = l.vol;
@@ -331,7 +341,8 @@ function show(force) {
   $('bpm').value = S.bpm; $('bpmv').textContent = S.bpm; $('undo').disabled = !past.length; $('stop').disabled = !mode; $('del').disabled = S.l.length < 2; $('add').disabled = S.l.length > 9;
   redraw();
 }
-function swap(s) { S = s; lastKey = ''; show(true); resound(); }
+function unsolo() { if (solo >= 0 && soloOnly) stop(); solo = -1; }
+function swap(s) { if (s.l.length !== S.l.length) unsolo(); S = s; lastKey = ''; show(true); resound(); }
 const ro = new ResizeObserver(redraw);
 $('rule').innerHTML = Object.entries(RULES).map(([k, r]) => `<option value="${k}">${r[0]}</option>`).join('');
 $('inst').innerHTML = Object.entries(INST).map(([k, r]) => `<option value="${k}">${r[0]}</option>`).join('');
@@ -349,7 +360,7 @@ $('rule').onchange = e => { remember(); S.l[sel].rule = e.target.value; show(); 
 $('inst').onchange = e => { remember(); S.l[sel].inst = e.target.value; show(); resound(); };
 $('step').onchange = e => { remember(); S.l[sel].step = +e.target.value; show(); resound(); };
 $('vol').oninput = e => { remember('vol' + sel); S.l[sel].vol = +e.target.value; levels(); save(); };
-$('del').onclick = () => { remember(); S.l.splice(sel, 1); show(true); resound(); };
+$('del').onclick = () => { remember(); unsolo(); S.l.splice(sel, 1); show(true); resound(); };
 $('add').onclick = () => { remember(); S.l.push(L('sin(x)', '0', '4π', 'note', 0.5, 'bell')); sel = S.l.length - 1; show(true); resound(); };
 $('bpm').oninput = e => { remember('bpm'); S.bpm = +e.target.value; $('bpmv').textContent = S.bpm; resound(); };
 $('undo').onclick = () => { if (past.length) swap(JSON.parse(past.pop())); };
