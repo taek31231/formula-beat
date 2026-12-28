@@ -40,12 +40,13 @@ label{display:flex;align-items:center;gap:8px}output{font-variant-numeric:tabula
 .help{color:var(--dim);padding-block:10px 40px}.help p{max-width:70ch;margin:0 0 8px}.help a{color:var(--ink)}
 code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
 #notes{grid-column:1/-1}#notes h2{color:var(--ink);font-size:22px;margin-bottom:10px}
-#nl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px}
-#nl li{padding:7px 10px;border-radius:8px}#nl .on{background:var(--soft)}
-#nl h3{margin:0;font:500 17px/1.4 "STIX Two Text",Cambria,serif;color:var(--tc);overflow-wrap:anywhere}
+#nl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:4px 16px}
+#nl li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 12px;padding:8px 10px;border-radius:8px}
+#nl svg{width:104px;height:84px;background:#15141d;border:1px solid var(--line);border-radius:6px;overflow:hidden}#nl path{fill:none}#nl .ax{stroke:#7d7990}#nl .as{stroke:#aaa7b8;stroke-dasharray:3 3}#nl .fn{stroke:var(--tc);stroke-width:2;stroke-linejoin:round}#nl text{fill:var(--ink);font:11px "STIX Two Text",Cambria,serif;text-anchor:middle;paint-order:stroke;stroke:#15141d;stroke-width:4px;stroke-linejoin:round}#nl .pt,#nl .op{stroke:var(--tc);stroke-width:1.2;fill:var(--tc)}#nl .op{fill:#15141d}#nl .on{background:var(--soft)}
+#nl h3{grid-column:1/-1;margin:0;font:500 17px/1.4 "STIX Two Text",Cambria,serif;color:var(--tc);overflow-wrap:anywhere}
 #nl p{margin:0;font-size:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}#nl p+p{color:var(--dim)}
-@media(max-width:1179px){#ed{position:static}}
-@media(min-width:1180px){.cols{grid-template-columns:minmax(0,1fr) 310px 280px}#notes{grid-column:auto}#nl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1239px){#ed{position:static}}
+@media(min-width:1240px){.cols{grid-template-columns:minmax(0,1fr) 300px 330px}#notes{grid-column:auto}#nl{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#ed{position:static}.lane{height:64px}.row{grid-template-columns:minmax(0,1fr) 46px 46px;gap:5px}}
 </style>
 </head>
@@ -73,7 +74,7 @@ code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
       <label><span>음량</span><input id="vol" type="range" min="0" max="1" step="0.05" style="flex:1"></label>
       <button id="del">이 층 빼기</button>
     </section>
-    <aside id="notes" aria-labelledby="nt"><h2 id="nt">함수 한눈에</h2><ul id="nl"></ul></aside>
+    <aside id="notes" aria-labelledby="nt"><h2 id="nt">함수의 개형</h2><ul id="nl"></ul></aside>
   </div>
   <div class="help">
     <p><b>듣기</b>를 누르면 그 층만 들립니다. 듣는 동안 수식을 고치면 바로 그 소리에 반영돼요. 다시 누르면 원래대로 돌아갑니다.</p>
@@ -222,50 +223,84 @@ function read(l) {
   return {y, h, lo, hi, ev};
 }
 
-/* ---------- 함수 설명: [개형, 원리] ---------- */
+/* ---------- 함수 설명: s 문구, w 그릴 창 [x0, x1, y0, y1], t x축 눈금, d 점선(수는 x = d, 문자열은 y = d), p 찬 점, o 빈 점 ---------- */
+const PI = Math.PI;
 const NOTES = {
-  'sin(x)+sin(2x)': ['큰 산, 작은 골, 작은 산, 큰 골이 되풀이된다.', '물결에 두 배 빠른 물결을 겹쳤다. 겹친 파동은 높이끼리 더해진다.'],
-  'x^2': ['U자 포물선. 가장 낮은 곳은 x = 0.', '음수도 제곱하면 양수라 좌우가 같다. 기울기가 2x라서 멀수록 가파르다.'],
-  'abs(x)': ['x = 0에서 뾰족하게 꺾이는 V자.', '0까지의 거리다. 기울기가 −1에서 1로 갑자기 바뀐다.'],
-  'x^3-3x': ['산 하나, 골 하나를 지나 치솟는다.', '기울기 3x² − 3이 0이 되는 x = −1과 x = 1에서 방향이 바뀐다.'],
-  '{x}': ['비스듬히 오르다 뚝 떨어지는 톱니.', '소수 부분만 남긴다. 정수마다 0으로 돌아가니 주기는 1.'],
-  'sqrt(x)': ['처음엔 가파르고 갈수록 눕는다.', '제곱을 거꾸로 한 것. 높이가 2배가 되려면 x는 4배여야 한다.'],
-  '1/x': ['0 옆에서 치솟고 멀수록 0에 붙는 쌍곡선.', 'x와 y를 곱하면 언제나 1. x가 2배면 높이는 절반이다.'],
-  'floor(x)': ['평평하다가 한 칸씩 오르는 계단.', '소수 부분을 버리고 내린다. 정수에 닿을 때만 1 오른다.'],
-  'tan(x)': ['끝없이 치솟는 S자가 π마다 되풀이된다.', 'sin ÷ cos이라서, cos이 0이 되는 π/2, 3π/2…에서 끊어진다.'],
-  '2^x': ['눕다시피 가다가 갈수록 가파르게 치솟는다.', 'x가 1 늘 때마다 2배. 음도 한 옥타브 오르면 주파수가 2배다.'],
-  'xsin(x)': ['0에서 멀어질수록 크게 출렁이는 물결.', 'sin은 −1과 1 사이라서, x를 곱하면 y = x와 y = −x 사이에 갇힌다.']
+  'sin(x)+sin(2x)': {s: ['주기 2π, 원점 대칭. 한 주기에 극대 2개, 극소 2개.', '주기가 2π, π인 두 함수의 합. 합의 주기는 최소공배수 2π.'], w: [-0.6, 7, -2.3, 2.3], t: [[PI, 'π'], [2 * PI, '2π']]},
+  'x^2': {s: ['아래로 볼록한 포물선. 꼭짓점 (0, 0), 축 x = 0.', 'f(−x) = f(x)이므로 y축 대칭. f′(x) = 2x이므로 x = 0에서 최소.'], w: [-2.4, 2.4, -1.4, 4.6], t: [[-1, '−1'], [1, '1']], p: [[0, 0]]},
+  'abs(x)': {s: ['기울기가 −1, 1인 두 반직선이 (0, 0)에서 만남.', 'x ≥ 0이면 y = x, x < 0이면 y = −x. x = 0에서 미분 불가능.'], w: [-3, 3, -1, 3.2], t: [[-1, '−1'], [1, '1']], p: [[0, 0]]},
+  'x^3-3x': {s: ['극댓값 2 (x = −1), 극솟값 −2 (x = 1). 원점 대칭.', 'f′(x) = 3(x + 1)(x − 1)의 부호가 x = ±1에서 바뀜.'], w: [-2.4, 2.4, -3.4, 3.4], t: [[-1, '−1'], [1, '1']], p: [[-1, 2], [1, -2]]},
+  '{x}': {s: ['주기 1, 치역 0 ≤ y < 1. 정수 x에서 불연속.', '{x} = x − ⌊x⌋. 구간 [n, n + 1)에서 기울기 1.'], w: [-1.4, 2.7, -0.6, 1.5], t: [[1, '1'], [2, '2']], p: [[-1, 0], [0, 0], [1, 0], [2, 0]], o: [[0, 1], [1, 1], [2, 1]]},
+  'sqrt(x)': {s: ['정의역 x ≥ 0, 치역 y ≥ 0. 증가함수, 위로 볼록.', 'y = x² (x ≥ 0)의 역함수. f′(x) = 1/(2√x).'], w: [-1, 6, -0.9, 2.8], t: [[1, '1'], [4, '4']], p: [[1, 1], [4, 2]]},
+  '1/x': {s: ['점근선이 x = 0, y = 0인 직각쌍곡선. 원점 대칭.', 'xy = 1. f′(x) = −1/x² < 0이므로 x < 0, x > 0에서 각각 감소.'], w: [-4, 4, -4, 4], t: [[1, '1']], p: [[1, 1], [-1, -1]]},
+  'floor(x)': {s: ['구간 [n, n + 1)에서 y = n. 정수 x에서 불연속.', '⌊x⌋는 x보다 크지 않은 최대 정수.'], w: [-1.5, 3.6, -2.6, 3.6], t: [[1, '1'], [2, '2'], [3, '3']], p: [[-1, -1], [0, 0], [1, 1], [2, 2], [3, 3]], o: [[-1, -2], [0, -1], [1, 0], [2, 1], [3, 2]]},
+  'tan(x)': {s: ['주기 π, 점근선 x = π/2 + nπ (n은 정수).', 'tan x = sin x / cos x이므로 cos x = 0인 x에서 정의되지 않음.'], w: [-5, 5, -4, 4], t: [[PI, 'π'], [-PI, '−π']], d: [-1.5 * PI, -PI / 2, PI / 2, 1.5 * PI]},
+  '2^x': {s: ['증가함수, 아래로 볼록. 점근선 y = 0, y절편 1.', 'f(x + 1) = 2f(x). f′(x) = 2ˣ ln 2 > 0.'], w: [-3.5, 2.4, -1.2, 4.8], t: [[1, '1']], p: [[0, 1], [1, 2]]},
+  'xsin(x)': {s: ['y축 대칭. y = x와 y = −x 사이에서 진동.', '|sin x| ≤ 1이므로 |x sin x| ≤ |x|. x = nπ에서 y = 0.'], w: [-14, 14, -14, 14], t: [[-2 * PI, '−2π'], [2 * PI, '2π']], d: ['x', '-x']}
 };
-const PARTS = [[/sin|cos/, 'sin과 cos은 괄호 안이 2π 늘 때마다 되풀이된다.'], [/tan\(/, 'tan은 cos이 0인 곳에서 끊어진다.'], [/\{|mod/, '나머지만 남기면 톱니처럼 되풀이된다.'], [/floor/, 'floor는 소수를 버려 계단을 만든다.'], [/abs/, 'abs는 음수 쪽을 위로 접어 올린다.'],
-  [/\^\(?[\d.]*x|exp/, '지수에 x가 있으면 일정한 간격마다 같은 배수로 변한다.'], [/ln|log2/, '로그는 괄호 안이 2배가 될 때마다 같은 만큼 오른다.'], [/sqrt/, 'sqrt는 제곱을 거꾸로 되돌린 것이다.'], [/x\^[2-9]/, '거듭제곱은 0에서 멀수록 급하게 변한다.']];
-const nice = v => String(+v.toFixed(2)).replace('-', '−');
-const inPi = v => { const q = v / Math.PI; return Math.abs(q * 4 - Math.round(q * 4)) < 1e-6 ? (Math.abs(q - 1) < 1e-6 ? '' : nice(q)) + 'π' : nice(v); };
+const PARTS = [[/sin|cos/, 'sin, cos은 주기 2π, 치역 [−1, 1].'], [/tan\(/, 'tan u는 u = π/2 + nπ에서 정의되지 않음.'], [/\{/, '{u} = u − ⌊u⌋.'], [/mod/, 'mod(u, n) = u − n⌊u/n⌋.'], [/floor/, '⌊u⌋는 u보다 크지 않은 최대 정수.'], [/abs/, 'u ≥ 0이면 |u| = u, u < 0이면 |u| = −u.'],
+  [/\^\(?[\d.]*x|exp/, '지수함수 aᵘ는 u가 1 증가할 때 a배.'], [/ln|log2/, '로그함수는 지수함수의 역함수. log(uv) = log u + log v.'], [/sqrt/, '√u는 u ≥ 0에서만 정의됨.'], [/x\^[2-9]/, '(xⁿ)′ = nxⁿ⁻¹.']];
+const nice = (v, u = '') => { // 분모가 12 이하인 분수면 분수로, 아니면 소수 둘째 자리까지
+  const a = Math.abs(v), sg = v < 0 ? '−' : '';
+  for (let n = 1; n < 13; n++) { const p = Math.round(a * n); if (Math.abs(a * n - p) < 1e-6 && p < 1000) return p ? sg + (u && p === 1 ? '' : p) + u + (n > 1 ? '/' + n : '') : '0'; }
+  return u ? '' : sg + +a.toFixed(2);
+};
+const inPi = v => nice(v / PI, 'π') || nice(v);
+const jumpy = (a, b, c, d) => Math.abs(c - b) > 8 * (Math.abs(b - a) + Math.abs(d - c)); // b와 c 사이만 유난히 크게 변하면 불연속
 function wave(s, l) { // sin(kx + c), cos(kx + c) 꼴이면 주기까지 계산
   const m = /^(-?)(sin|cos)\((.*)\)$/.exec(s); if (!m) return;
   try {
     const g = F(m[3]), at = x => g({x}), k = at(1) - at(0); if (!(Math.abs(k) > 1e-6) || [-3.3, 0.37, 2, 7.1].some(x => !(Math.abs(at(x) - at(0) - k * x) < 1e-6))) return;
-    const T = 2 * Math.PI / Math.abs(k), turns = (K(l.x1) - K(l.x0)) / T;
-    return [`둥근 물결. 주기는 ${inPi(T)}, 8박에 ${nice(turns)}번.`, (m[2] === 'sin' ? '원을 도는 점의 높이다.' : '원을 도는 점의 가로 위치다. sin보다 1/4바퀴 앞선다.') + (m[1] ? ' 앞의 −가 위아래를 뒤집는다.' : ' 한 바퀴에 꼭대기와 바닥이 한 번씩.')];
+    const T = 2 * PI / Math.abs(k), a = K(l.x0), b = K(l.x1);
+    return {s: [`주기 ${inPi(T)}, 최댓값 1, 최솟값 −1. 구간 [${inPi(a)}, ${inPi(b)}]의 길이는 주기의 ${nice((b - a) / T)}배.`, `${m[2]}(kx${at(0) ? ' + c' : ''})의 주기는 2π/|k|, |k| = ${inPi(Math.abs(k))}.${m[1] ? ' 앞의 −는 x축에 대한 대칭이동.' : ''}`],
+      w: [-0.3 * T, 1.6 * T, -1.7, 1.7], t: [[T, inPi(T)]], d: ['1', '-1']};
   } catch {}
 }
 function noteOf(l) {
   const s = l.f.replace(/\s|[*·×]/g, '').replace(/−/g, '-'); if (Object.hasOwn(NOTES, s)) return NOTES[s];
-  const w = wave(s, l); if (w) return w;
-  const R = read(l); let dir = 0, turns = 0;
-  for (let k = 1; k <= M; k++) { const d = R.h[k] - R.h[k - 1]; if (!(Math.abs(d) > 1e-7)) continue; const q = Math.sign(d); if (dir && q !== dir) turns++; dir = q; }
-  const why = PARTS.filter(p => p[0].test(s)).slice(0, 2).map(p => p[1]).join(' ');
-  if (!R.y.some(Number.isFinite)) return ['그릴 수 있는 점이 없다.', '이 x 범위에서는 값이 정해지지 않는다.'];
-  if (!dir) return ['높이가 변하지 않는 가로줄.', '이 구간에서는 x가 바뀌어도 값이 그대로다.'];
-  const step = (R.y[M] - R.y[0]) / M;
-  if (R.y.every((q, k) => Math.abs(q - R.y[0] - step * k) < 1e-6 * (1 + Math.abs(R.hi - R.lo)))) return [`${dir > 0 ? '올라가는' : '내려가는'} 직선.`, `기울기가 일정하다. x가 1 늘 때마다 ${nice(Math.abs(step * M / (K(l.x1) - K(l.x0))))}씩 ${dir > 0 ? '오른다' : '내린다'}.`];
-  const fin = [...R.y].map(Number.isFinite), cut = fin.slice(fin.indexOf(true), fin.lastIndexOf(true)).includes(false);
-  return [turns ? `오르내림이 ${turns}번 바뀐다. 그려진 높이는 ${nice(R.lo)} ~ ${nice(R.hi)}.` : `${cut ? '중간에 끊어지고, 조각마다 ' : '계속 '}${dir > 0 ? '올라간다' : '내려간다'}. 그려진 높이는 ${nice(R.lo)} ~ ${nice(R.hi)}.`, why || '기울기의 부호가 바뀌는 곳에서 오르내림이 바뀐다.'];
+  const known = wave(s, l); if (known) return known;
+  const R = read(l), a = K(l.x0), b = K(l.x1), y = R.y, fin = [...y].map(Number.isFinite), first = fin.indexOf(true), last = fin.lastIndexOf(true);
+  if (first < 0) return {s: [`구간 [${inPi(a)}, ${inPi(b)}]에서 정의되지 않음.`, '정의역에 이 구간의 점이 없음.']};
+  const near = (p, q) => [p > 0 && p < q - p ? 0 : p, q < 0 && -q < q - p ? 0 : q], pad = (p, q, r) => [p - (q - p || 2) * r, q + (q - p || 2) * r];
+  const out = q => ({s: q, w: [...pad(...near(a, b), 0.08), ...pad(...near(R.lo, R.hi), 0.2)], t: [a, b].filter(Boolean).map(v => [v, inPi(v)])});
+  const slope = (y[M] - y[0]) / (b - a), size = 1e-6 * (1 + R.hi - R.lo);
+  if (y.every((q, k) => Math.abs(q - y[0] - slope * (b - a) * k / M) < size)) return out(Math.abs(slope) < 1e-9 ? [`이 구간에서 y = ${nice(y[0])} (상수함수).`, '모든 점에서 기울기 0.'] : [`기울기 ${nice(slope)}인 직선.`, `변화율이 일정: Δy/Δx = ${nice(slope)}.`]);
+  let dir = 0, turns = 0, jumps = 0;
+  for (let k = 1; k <= M; k++) {
+    const d = R.h[k] - R.h[k - 1]; if (!(Math.abs(d) > 1e-7)) continue;
+    if (Math.abs(d) > 0.02 && k > 1 && jumpy(R.h[k - 2], R.h[k - 1], R.h[k], R.h[k + 1] ?? R.h[k])) { if (k < M) jumps++; continue; }
+    const q = Math.sign(d); if (dir && q !== dir) turns++; dir = q;
+  }
+  const real = [...y].filter(Number.isFinite), steep = Math.max(...real) > R.hi || Math.min(...real) < R.lo, hole = fin.slice(first, last).includes(false), trend = !dir ? '상수' : turns ? '' : dir > 0 ? '증가' : '감소';
+  const line = steep ? '|y|가 한없이 커지는 점이 있음.' : hole ? '구간 안에 정의되지 않는 점이 있음.' + (trend ? ` 나뉜 각 구간에서 ${trend}.` : '') : jumps ? `불연속점 ${jumps}개.` + (trend ? ` 나뉜 각 구간에서 ${trend}.` : '') : trend ? `이 구간에서 ${trend}.` : `이 구간에서 증가·감소가 ${turns}번 바뀜.`;
+  const range = steep || real.length <= M ? '' : ` 함숫값은 약 ${nice(R.lo)}부터 ${nice(R.hi)}까지.`;
+  return out([line + range, PARTS.filter(p => p[0].test(s)).slice(0, 2).map(p => p[1]).join(' ') || 'f′(x) > 0이면 증가, f′(x) < 0이면 감소.']);
 }
+function graph(f, n) { // 좌표축과 함께 개형을 그린다
+  const W = 104, H = 84, el = (tag, at, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); if (text) e.textContent = text; return e; };
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, 'aria-hidden': true}); if (!n.w) return svg;
+  const [x0, x1, y0, y1] = n.w, X = x => (x - x0) / (x1 - x0) * W, Y = y => (y1 - y) / (y1 - y0) * H, N = 416;
+  const path = src => {
+    const g = F(src), v = [...Array(N + 1)].map((_, k) => g({x: x0 + (x1 - x0) * k / N})), far = y1 - y0; let d = '', pen = false;
+    v.forEach((y, k) => { if (!(y > y0 - far && y < y1 + far)) { pen = false; return; } if (k > 1 && k < N && Math.abs(y - v[k - 1]) > 0.02 * far && jumpy(v[k - 2], v[k - 1], y, v[k + 1])) pen = false; d += (pen ? 'L' : 'M') + X(x0 + (x1 - x0) * k / N).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true; });
+    return d;
+  };
+  const ax = y0 <= 0 && y1 >= 0 ? Y(0) : H - 14;
+  svg.append(el('path', {class: 'ax', d: `M0 ${ax}H${W}` + (x0 <= 0 && x1 >= 0 ? `M${X(0)} 0V${H}` : '')}));
+  for (const d of n.d || []) svg.append(el('path', {class: 'as', d: typeof d === 'number' ? `M${X(d)} 0V${H}` : path(d)}));
+  svg.append(el('path', {class: 'fn', d: path(f)}));
+  for (const [x, t] of n.t || []) { svg.append(el('path', {class: 'ax', d: `M${X(x)} ${ax - 2.5}v5`})); const c = Math.min(W - 3 * t.length - 2, Math.max(3 * t.length + 2, X(x))); svg.append(el('text', {x: c, y: Math.min(H - 2, ax + 13)}, t)); }
+  for (const [k, c] of [['p', 'pt'], ['o', 'op']]) for (const [x, y] of n[k] || []) svg.append(el('circle', {class: c, cx: X(x), cy: Y(y), r: 2.3}));
+  return svg;
+}
+let drawn = [];
 function notes() {
-  $('nl').replaceChildren(...S.l.map((l, i) => {
-    const li = document.createElement('li'), put = (tag, t) => { const e = document.createElement(tag); e.textContent = t; li.append(e); }, [a, b] = noteOf(l);
-    li.style.setProperty('--tc', color(i)); if (i === sel) li.className = 'on'; put('h3', 'y = ' + l.f); put('p', a); put('p', b); return li;
-  }));
+  const box = $('nl'); while (box.children.length > S.l.length) box.lastChild.remove(); drawn.length = Math.min(drawn.length, S.l.length);
+  S.l.forEach((l, i) => {
+    const li = box.children[i] || box.appendChild(document.createElement('li')), key = [l.f, l.x0, l.x1].join('|'); li.className = i === sel ? 'on' : ''; if (drawn[i] === key) return; drawn[i] = key;
+    const n = noteOf(l), put = (to, tag, t) => { const e = document.createElement(tag); e.textContent = t; to.append(e); return e; };
+    li.style.setProperty('--tc', color(i)); li.replaceChildren(); put(li, 'h3', 'y = ' + l.f); li.append(graph(l.f, n)); const d = put(li, 'div', ''); n.s.forEach(t => put(d, 'p', t.replace(/ ([=<>≤≥+−\/]) /g, '\u00a0$1\u00a0').replace(/([(\[][^()\[\]]*), /g, '$1,\u00a0')));
+  });
 }
 
 /* ---------- 악기 소리 ---------- */
