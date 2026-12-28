@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>수식 비트 머신</title>
+<title>그래프가 들려주는 소리</title>
 <meta name="description" content="간단한 함수를 한 층씩 쌓아 비트를 만듭니다. 바닥에 닿으면 쿵, 꼭대기면 착, 높을수록 높은 음. 층마다 그래프를 읽는 법이 다릅니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,500;1,500&display=swap">
 <style>
@@ -52,7 +52,7 @@ code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
 </head>
 <body>
 <header>
-  <h1>수식 비트 머신</h1>
+  <h1>그래프가 들려주는 소리</h1>
   <label>BPM <input id="bpm" type="range" min="70" max="170"><output id="bpmv"></output></label>
   <button id="stack" class="go">한 층씩 쌓기</button><button id="all" class="go">다 같이</button><button id="stop">멈춤</button>
 </header>
@@ -80,7 +80,6 @@ code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
     <p><b>듣기</b>를 누르면 그 층만 들립니다. 듣는 동안 수식을 고치면 바로 그 소리에 반영돼요. 다시 누르면 원래대로 돌아갑니다.</p>
     <p>함수는 짧게 두고, 층마다 그래프를 다르게 읽습니다. 같은 <code>sin x</code>도 읽는 법을 바꾸면 멜로디, 드럼, 바람 소리가 됩니다. 정해진 x 범위를 8박 동안 지나가며 반복해요.</p>
     <p>쓸 수 있는 것: <code>sin cos tan abs sqrt ln log2 exp floor mod(x,n) min max {x} π e ^</code>. <code>{x}</code>는 소수 부분입니다. 음은 언제나 어울리도록 가까운 가단조 5음계로 맞춥니다. 악기 음색 자체는 미리 만들어 둔 합성음이에요.</p>
-    <p>멍때리다끝까지봄의 <a href="https://www.youtube.com/shorts/5k7PuA5Pk0g">함수 다섯 개로 비트 쌓기</a>에서 아이디어를 얻었습니다. 다른 방식: <a href="pitch.html">그래프 높이가 그대로 음높이인 버전</a>, <a href="wave.html">파형을 직접 그리는 버전</a></p>
   </div>
 </main>
 <script>
