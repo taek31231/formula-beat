@@ -10,7 +10,7 @@
 :root{color-scheme:dark;--bg:#0f0e15;--ink:#f6f5fa;--dim:#aaa7b8;--line:#2d2b38;--soft:#1b1a24;--edge:#57536a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
-header,main{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,36px)}
+header,main{max-width:1500px;margin:auto;padding-inline:clamp(16px,3vw,36px)}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding-block:18px 12px}
 h1,h2{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
 h1{font-size:clamp(26px,3.6vw,36px);margin-right:auto}h2{font-size:26px;color:var(--tc)}
@@ -39,6 +39,13 @@ label{display:flex;align-items:center;gap:8px}output{font-variant-numeric:tabula
 .act{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px}#msg{align-self:center;color:var(--dim)}
 .help{color:var(--dim);padding-block:10px 40px}.help p{max-width:70ch;margin:0 0 8px}.help a{color:var(--ink)}
 code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
+#notes{grid-column:1/-1}#notes h2{color:var(--ink);font-size:22px;margin-bottom:10px}
+#nl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px}
+#nl li{padding:7px 10px;border-radius:8px}#nl .on{background:var(--soft)}
+#nl h3{margin:0;font:500 17px/1.4 "STIX Two Text",Cambria,serif;color:var(--tc);overflow-wrap:anywhere}
+#nl p{margin:0;font-size:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}#nl p+p{color:var(--dim)}
+@media(max-width:1179px){#ed{position:static}}
+@media(min-width:1180px){.cols{grid-template-columns:minmax(0,1fr) 310px 280px}#notes{grid-column:auto}#nl{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}#ed{position:static}.lane{height:64px}.row{grid-template-columns:minmax(0,1fr) 46px 46px;gap:5px}}
 </style>
 </head>
@@ -66,6 +73,7 @@ code{font:500 17px "STIX Two Text",Cambria,serif;color:var(--ink)}
       <label><span>음량</span><input id="vol" type="range" min="0" max="1" step="0.05" style="flex:1"></label>
       <button id="del">이 층 빼기</button>
     </section>
+    <aside id="notes" aria-labelledby="nt"><h2 id="nt">함수 한눈에</h2><ul id="nl"></ul></aside>
   </div>
   <div class="help">
     <p><b>듣기</b>를 누르면 그 층만 들립니다. 듣는 동안 수식을 고치면 바로 그 소리에 반영돼요. 다시 누르면 원래대로 돌아갑니다.</p>
@@ -214,6 +222,52 @@ function read(l) {
   return {y, h, lo, hi, ev};
 }
 
+/* ---------- 함수 설명: [개형, 원리] ---------- */
+const NOTES = {
+  'sin(x)+sin(2x)': ['큰 산, 작은 골, 작은 산, 큰 골이 되풀이된다.', '물결에 두 배 빠른 물결을 겹쳤다. 겹친 파동은 높이끼리 더해진다.'],
+  'x^2': ['U자 포물선. 가장 낮은 곳은 x = 0.', '음수도 제곱하면 양수라 좌우가 같다. 기울기가 2x라서 멀수록 가파르다.'],
+  'abs(x)': ['x = 0에서 뾰족하게 꺾이는 V자.', '0까지의 거리다. 기울기가 −1에서 1로 갑자기 바뀐다.'],
+  'x^3-3x': ['산 하나, 골 하나를 지나 치솟는다.', '기울기 3x² − 3이 0이 되는 x = −1과 x = 1에서 방향이 바뀐다.'],
+  '{x}': ['비스듬히 오르다 뚝 떨어지는 톱니.', '소수 부분만 남긴다. 정수마다 0으로 돌아가니 주기는 1.'],
+  'sqrt(x)': ['처음엔 가파르고 갈수록 눕는다.', '제곱을 거꾸로 한 것. 높이가 2배가 되려면 x는 4배여야 한다.'],
+  '1/x': ['0 옆에서 치솟고 멀수록 0에 붙는 쌍곡선.', 'x와 y를 곱하면 언제나 1. x가 2배면 높이는 절반이다.'],
+  'floor(x)': ['평평하다가 한 칸씩 오르는 계단.', '소수 부분을 버리고 내린다. 정수에 닿을 때만 1 오른다.'],
+  'tan(x)': ['끝없이 치솟는 S자가 π마다 되풀이된다.', 'sin ÷ cos이라서, cos이 0이 되는 π/2, 3π/2…에서 끊어진다.'],
+  '2^x': ['눕다시피 가다가 갈수록 가파르게 치솟는다.', 'x가 1 늘 때마다 2배. 음도 한 옥타브 오르면 주파수가 2배다.'],
+  'xsin(x)': ['0에서 멀어질수록 크게 출렁이는 물결.', 'sin은 −1과 1 사이라서, x를 곱하면 y = x와 y = −x 사이에 갇힌다.']
+};
+const PARTS = [[/sin|cos/, 'sin과 cos은 괄호 안이 2π 늘 때마다 되풀이된다.'], [/tan\(/, 'tan은 cos이 0인 곳에서 끊어진다.'], [/\{|mod/, '나머지만 남기면 톱니처럼 되풀이된다.'], [/floor/, 'floor는 소수를 버려 계단을 만든다.'], [/abs/, 'abs는 음수 쪽을 위로 접어 올린다.'],
+  [/\^\(?[\d.]*x|exp/, '지수에 x가 있으면 일정한 간격마다 같은 배수로 변한다.'], [/ln|log2/, '로그는 괄호 안이 2배가 될 때마다 같은 만큼 오른다.'], [/sqrt/, 'sqrt는 제곱을 거꾸로 되돌린 것이다.'], [/x\^[2-9]/, '거듭제곱은 0에서 멀수록 급하게 변한다.']];
+const nice = v => String(+v.toFixed(2)).replace('-', '−');
+const inPi = v => { const q = v / Math.PI; return Math.abs(q * 4 - Math.round(q * 4)) < 1e-6 ? (Math.abs(q - 1) < 1e-6 ? '' : nice(q)) + 'π' : nice(v); };
+function wave(s, l) { // sin(kx + c), cos(kx + c) 꼴이면 주기까지 계산
+  const m = /^(-?)(sin|cos)\((.*)\)$/.exec(s); if (!m) return;
+  try {
+    const g = F(m[3]), at = x => g({x}), k = at(1) - at(0); if (!(Math.abs(k) > 1e-6) || [-3.3, 0.37, 2, 7.1].some(x => !(Math.abs(at(x) - at(0) - k * x) < 1e-6))) return;
+    const T = 2 * Math.PI / Math.abs(k), turns = (K(l.x1) - K(l.x0)) / T;
+    return [`둥근 물결. 주기는 ${inPi(T)}, 8박에 ${nice(turns)}번.`, (m[2] === 'sin' ? '원을 도는 점의 높이다.' : '원을 도는 점의 가로 위치다. sin보다 1/4바퀴 앞선다.') + (m[1] ? ' 앞의 −가 위아래를 뒤집는다.' : ' 한 바퀴에 꼭대기와 바닥이 한 번씩.')];
+  } catch {}
+}
+function noteOf(l) {
+  const s = l.f.replace(/\s|[*·×]/g, '').replace(/−/g, '-'); if (Object.hasOwn(NOTES, s)) return NOTES[s];
+  const w = wave(s, l); if (w) return w;
+  const R = read(l); let dir = 0, turns = 0;
+  for (let k = 1; k <= M; k++) { const d = R.h[k] - R.h[k - 1]; if (!(Math.abs(d) > 1e-7)) continue; const q = Math.sign(d); if (dir && q !== dir) turns++; dir = q; }
+  const why = PARTS.filter(p => p[0].test(s)).slice(0, 2).map(p => p[1]).join(' ');
+  if (!R.y.some(Number.isFinite)) return ['그릴 수 있는 점이 없다.', '이 x 범위에서는 값이 정해지지 않는다.'];
+  if (!dir) return ['높이가 변하지 않는 가로줄.', '이 구간에서는 x가 바뀌어도 값이 그대로다.'];
+  const step = (R.y[M] - R.y[0]) / M;
+  if (R.y.every((q, k) => Math.abs(q - R.y[0] - step * k) < 1e-6 * (1 + Math.abs(R.hi - R.lo)))) return [`${dir > 0 ? '올라가는' : '내려가는'} 직선.`, `기울기가 일정하다. x가 1 늘 때마다 ${nice(Math.abs(step * M / (K(l.x1) - K(l.x0))))}씩 ${dir > 0 ? '오른다' : '내린다'}.`];
+  const fin = [...R.y].map(Number.isFinite), cut = fin.slice(fin.indexOf(true), fin.lastIndexOf(true)).includes(false);
+  return [turns ? `오르내림이 ${turns}번 바뀐다. 그려진 높이는 ${nice(R.lo)} ~ ${nice(R.hi)}.` : `${cut ? '중간에 끊어지고, 조각마다 ' : '계속 '}${dir > 0 ? '올라간다' : '내려간다'}. 그려진 높이는 ${nice(R.lo)} ~ ${nice(R.hi)}.`, why || '기울기의 부호가 바뀌는 곳에서 오르내림이 바뀐다.'];
+}
+function notes() {
+  $('nl').replaceChildren(...S.l.map((l, i) => {
+    const li = document.createElement('li'), put = (tag, t) => { const e = document.createElement(tag); e.textContent = t; li.append(e); }, [a, b] = noteOf(l);
+    li.style.setProperty('--tc', color(i)); if (i === sel) li.className = 'on'; put('h3', 'y = ' + l.f); put('p', a); put('p', b); return li;
+  }));
+}
+
 /* ---------- 악기 소리 ---------- */
 let seed = 7; const rnd = () => ((seed = Math.imul(seed, 1103515245) + 12345 >>> 0) / 2147483648) - 1;
 const TAU = 2 * Math.PI, tri = p => Math.asin(Math.sin(p)) * 0.6366;
@@ -339,7 +393,7 @@ function show(force) {
   $('rule').value = l.rule; $('inst').value = l.inst; $('step').value = l.step; $('vol').value = l.vol;
   $('li').hidden = l.rule !== 'note'; $('ls').hidden = !['note', 'power'].includes(l.rule); $('li').style.display = $('li').hidden ? 'none' : ''; $('ls').style.display = $('ls').hidden ? 'none' : '';
   $('bpm').value = S.bpm; $('bpmv').textContent = S.bpm; $('undo').disabled = !past.length; $('stop').disabled = !mode; $('del').disabled = S.l.length < 2; $('add').disabled = S.l.length > 9;
-  redraw();
+  notes(); redraw();
 }
 function unsolo() { if (solo >= 0 && soloOnly) stop(); solo = -1; }
 function swap(s) { if (s.l.length !== S.l.length) unsolo(); S = s; lastKey = ''; show(true); resound(); }
